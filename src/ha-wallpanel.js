@@ -720,6 +720,14 @@ export class ScreensaverController {
       this._deactivate(true);
       return;
     }
+    if (event.type === "pointerdown" || event.type === "pointercancel") {
+      // A new or cancelled gesture must not inherit the previous suppression.
+      this._suppressNextClick = false;
+      if (this._clickSuppressionTimer !== undefined && globalThis.window) {
+        window.clearTimeout(this._clickSuppressionTimer);
+        this._clickSuppressionTimer = undefined;
+      }
+    }
     if (event.type === "click" && this._suppressNextClick) {
       event.preventDefault?.();
       event.stopPropagation?.();
@@ -1529,6 +1537,7 @@ export class ScreensaverController {
     card.style?.setProperty?.("min-height", inverseSize);
     card.style?.setProperty?.("transform", `scale(${factor})`);
     card.style?.setProperty?.("transform-origin", "center center");
+    card.hass = this._hass;
     frame.replaceChildren(card);
     slide._screensaverCard = card;
     const previousMount = this._cardMounts.get(card);

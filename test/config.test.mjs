@@ -628,6 +628,64 @@ test("synthetic click after first pointer interaction is consumed", () => {
   assert.equal(controller._suppressNextClick, false);
 });
 
+for (const [name, dismissal] of [
+  ["a secondary button press", [{ type: "pointerdown", button: 2 }]],
+  [
+    "a cancelled or swiped touch",
+    [{ type: "pointerdown" }, { type: "pointercancel" }],
+  ],
+]) {
+  test(`${name} does not swallow the next dashboard click`, () => {
+    const controller = new ScreensaverController();
+    controller._active = true;
+    controller._isEligible = () => false;
+    controller._deactivate = () => {
+      controller._active = false;
+    };
+    let stopped = false;
+
+    for (const event of dismissal) controller._onWindowActivity(event);
+    controller._onWindowActivity({ type: "pointerdown", button: 0 });
+    controller._onWindowActivity({
+      type: "click",
+      stopPropagation: () => (stopped = true),
+    });
+
+    assert.equal(controller._active, false);
+    assert.equal(stopped, false);
+  });
+}
+
+test("pointer cancellation after dismissal clears click suppression", () => {
+  const controller = new ScreensaverController();
+  controller._isEligible = () => false;
+  controller._suppressNextClick = true;
+
+  controller._onWindowActivity({ type: "pointercancel" });
+
+  assert.equal(controller._suppressNextClick, false);
+});
+
+test("a reused card receives the current hass before it is mounted", () => {
+  const controller = new ScreensaverController();
+  const current = { states: { "sensor.test": { state: "2" } } };
+  controller._hass = current;
+  const card = {
+    hass: { states: { "sensor.test": { state: "1" } } },
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  let hassAtMount;
+  const frame = {
+    style: { setProperty() {} },
+    replaceChildren: (mounted) => (hassAtMount = mounted.hass),
+  };
+
+  controller._mountCard(frame, {}, card, {}, 100, 1, 0);
+
+  assert.equal(hassAtMount, current);
+});
+
 test("screensaver closes Home Assistant more-info dialogs before activation", () => {
   const originalDocument = globalThis.document;
   let closed = 0;
