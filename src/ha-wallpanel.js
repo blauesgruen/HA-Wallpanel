@@ -721,15 +721,18 @@ export class ScreensaverController {
       this._deactivate(true);
       return;
     }
-    if (["pointerdown", "pointercancel", "keydown"].includes(event.type)) {
-      // A new or cancelled interaction must not inherit earlier suppression.
+    if (event.type === "pointerdown" || event.type === "pointercancel") {
+      // A new or cancelled gesture must not inherit the previous suppression.
       this._suppressNextClick = false;
       if (this._clickSuppressionTimer !== undefined && globalThis.window) {
         window.clearTimeout(this._clickSuppressionTimer);
         this._clickSuppressionTimer = undefined;
       }
     }
-    if (event.type === "click" && this._suppressNextClick) {
+    // Keyboard clicks are trusted and have no click count. Let them through, but
+    // keep waiting for the click that belongs to the wake-up tap.
+    const keyboardClick = event.isTrusted && event.detail === 0;
+    if (event.type === "click" && this._suppressNextClick && !keyboardClick) {
       event.preventDefault?.();
       event.stopPropagation?.();
       event.stopImmediatePropagation?.();

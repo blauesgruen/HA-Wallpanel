@@ -679,24 +679,28 @@ test("a secondary button press does not arm click suppression", () => {
   assert.equal(controller._suppressNextClick, false);
 });
 
-test("a wake-up tap does not swallow a following keyboard click", () => {
+test("only the wake-up tap's own click is swallowed when a key is pressed", () => {
   const controller = new ScreensaverController();
   controller._active = true;
   controller._isEligible = () => false;
   controller._deactivate = () => {
     controller._active = false;
   };
-  let stopped = false;
+  const isSwallowed = (click) => {
+    let stopped = false;
+    controller._onWindowActivity({
+      type: "click",
+      stopPropagation: () => (stopped = true),
+      ...click,
+    });
+    return stopped;
+  };
 
   controller._onWindowActivity({ type: "pointerdown", button: 0 });
   controller._onWindowActivity({ type: "keydown", key: "Enter" });
-  controller._onWindowActivity({
-    type: "click",
-    detail: 0,
-    stopPropagation: () => (stopped = true),
-  });
 
-  assert.equal(stopped, false);
+  assert.equal(isSwallowed({ isTrusted: true, detail: 0 }), false);
+  assert.equal(isSwallowed({ isTrusted: true, detail: 1 }), true);
 });
 
 test("a reused card receives the current hass before it is mounted", () => {
