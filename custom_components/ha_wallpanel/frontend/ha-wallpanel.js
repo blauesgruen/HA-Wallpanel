@@ -700,7 +700,8 @@ export class ScreensaverController {
       event.preventDefault?.();
       event.stopPropagation?.();
       event.stopImmediatePropagation?.();
-      if (event.type === "pointerdown") {
+      if (event.type === "pointerdown" && !event.button) {
+        // Only the primary button is followed by a click.
         this._suppressNextClick = true;
         if (this._clickSuppressionTimer !== undefined && globalThis.window) {
           window.clearTimeout(this._clickSuppressionTimer);
@@ -721,8 +722,8 @@ export class ScreensaverController {
       this._deactivate(true);
       return;
     }
-    if (event.type === "pointerdown" || event.type === "pointercancel") {
-      // A new or cancelled gesture must not inherit the previous suppression.
+    if (["pointerdown", "pointercancel", "keydown"].includes(event.type)) {
+      // A new or cancelled interaction must not inherit earlier suppression.
       this._suppressNextClick = false;
       if (this._clickSuppressionTimer !== undefined && globalThis.window) {
         window.clearTimeout(this._clickSuppressionTimer);

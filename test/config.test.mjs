@@ -666,6 +666,39 @@ test("pointer cancellation after dismissal clears click suppression", () => {
   assert.equal(controller._suppressNextClick, false);
 });
 
+test("a secondary button press does not arm click suppression", () => {
+  const controller = new ScreensaverController();
+  controller._active = true;
+  controller._deactivate = () => {
+    controller._active = false;
+  };
+
+  controller._onWindowActivity({ type: "pointerdown", button: 2 });
+
+  assert.equal(controller._active, false);
+  assert.equal(controller._suppressNextClick, false);
+});
+
+test("a wake-up tap does not swallow a following keyboard click", () => {
+  const controller = new ScreensaverController();
+  controller._active = true;
+  controller._isEligible = () => false;
+  controller._deactivate = () => {
+    controller._active = false;
+  };
+  let stopped = false;
+
+  controller._onWindowActivity({ type: "pointerdown", button: 0 });
+  controller._onWindowActivity({ type: "keydown", key: "Enter" });
+  controller._onWindowActivity({
+    type: "click",
+    detail: 0,
+    stopPropagation: () => (stopped = true),
+  });
+
+  assert.equal(stopped, false);
+});
+
 test("a reused card receives the current hass before it is mounted", () => {
   const controller = new ScreensaverController();
   const current = { states: { "sensor.test": { state: "2" } } };
